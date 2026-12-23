@@ -1,0 +1,33 @@
+{
+  "name": "trading-bot",
+  "version": "1.0.0",
+  "description": "Automated NSE equity SMA (9/21) crossover trading bot using the Upstox API v2 with paper trading mode, risk limits, and Telegram alerts.",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node bot.js",
+    "paper": "node bot.js --paper",
+    "check": "node Checkconnection.js",
+    "token": "node getToken.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "trading-bot",
+    "upstox",
+    "nodejs",
+    "sma-crossover",
+    "paper-trading",
+    "telegram-alerts",
+    "nse"
+  ],
+  "author": "Piyush Koushal",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "axios": "^1.20.0",
+    "dotenv": "^18.0.0",
+    "upstox-js-sdk": "^2.31.0"
+  }
+}

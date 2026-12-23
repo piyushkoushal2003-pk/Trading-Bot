@@ -1,0 +1,18 @@
+# Environment & secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Runtime state & logs (local only)
+daily-state.json
+trading-log.txt
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
