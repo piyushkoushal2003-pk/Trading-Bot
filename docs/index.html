@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Bot — SMA Crossover Paper-Trading Simulator</title>
+  <meta name="description" content="Interactive paper-trading and backtest dashboard mirroring the Node.js Upstox API v2 SMA (9/21) crossover trading bot." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TB</div>
+        <div>
+          <h1>Trading Bot <span class="badge badge-paper">PAPER DEMO</span></h1>
+          <p class="subtitle">SMA Crossover Strategy &amp; Risk-Guard Simulator &middot; Mirrors <code>bot.js</code></p>
+        </div>
+      </div>
+      <nav class="topbar-actions" aria-label="Links">
+        <div class="market-pill" id="marketStatus" title="Checked live using Asia/Kolkata timezone">
+          <span class="dot"></span>
+          <span id="marketStatusText">Checking IST...</span>
+        </div>
+        <a class="btn btn-ghost" href="https://github.com/piyushkoushal2003-pk/Trading-Bot" target="_blank" rel="noopener noreferrer">
+          GitHub Repo ↗
+        </a>
+      </nav>
+    </header>
+
+    <div class="notice" role="note">
+      <strong>Read-only portfolio demo:</strong> Runs entirely in your browser using deterministic sample price series.
+      No broker credentials are stored, and no live orders are ever placed. Educational purposes only — not financial advice.
+    </div>
+
+    <section class="panel controls-panel" aria-label="Strategy parameters">
+      <div class="controls-header">
+        <h2>Strategy &amp; Risk Parameters</h2>
+        <button type="button" id="resetBtn" class="btn btn-small">Reset to bot.js defaults</button>
+      </div>
+      <div class="controls-grid">
+        <label class="field">
+          <span>Market Regime (Sample NSE)</span>
+          <select id="regimeSelect">
+            <option value="breakout">Trend Breakout &amp; Pullback (120d)</option>
+            <option value="recovery">Bearish Drop &amp; Recovery (120d)</option>
+            <option value="rangebound">Range-Bound Chop (120d)</option>
+            <option value="volatile">High-Volatility Swings (120d)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Short SMA Period <strong id="shortVal">9</strong></span>
+          <input type="range" id="shortSma" min="3" max="20" value="9" />
+        </label>
+
+        <label class="field">
+          <span>Long SMA Period <strong id="longVal">21</strong></span>
+          <input type="range" id="longSma" min="10" max="50" value="21" />
+        </label>
+
+        <label class="field">
+          <span>Max Amount / Trade (₹)</span>
+          <input type="number" id="maxAmount" min="200" max="10000" step="100" value="1000" />
+        </label>
+
+        <label class="field">
+          <span>Max Trades / Day</span>
+          <input type="number" id="maxTrades" min="1" max="10" step="1" value="3" />
+        </label>
+
+        <label class="field">
+          <span>Daily Loss Limit (₹)</span>
+          <input type="number" id="maxLoss" min="50" max="5000" step="50" value="200" />
+        </label>
+      </div>
+      <p class="validation-msg" id="validationMsg" role="alert" hidden></p>
+    </section>
+
+    <section class="kpi-grid" aria-label="Performance summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Net P&amp;L</span>
+        <span class="kpi-value" id="kpiPnl">₹0.00</span>
+        <span class="kpi-meta" id="kpiReturn">0.00% on ₹10,000</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Final Equity</span>
+        <span class="kpi-value" id="kpiEquity">₹10,000.00</span>
+        <span class="kpi-meta" id="kpiPosition">Position: 0 shares</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Win Rate</span>
+        <span class="kpi-value" id="kpiWinRate">—</span>
+        <span class="kpi-meta" id="kpiClosed">0 closed round-trips</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Total Orders</span>
+        <span class="kpi-value" id="kpiOrders">0</span>
+        <span class="kpi-meta" id="kpiGuards">0 guard blocks</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Max Drawdown</span>
+        <span class="kpi-value" id="kpiDrawdown">0.00%</span>
+        <span class="kpi-meta">Peak-to-trough equity</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Last Crossover</span>
+        <span class="kpi-value" id="kpiSignal">HOLD</span>
+        <span class="kpi-meta" id="kpiLatestPrice">—</span>
+      </div>
+    </section>
+
+    <section class="panel chart-panel" aria-label="Price and SMA crossover chart">
+      <div class="chart-header">
+        <div>
+          <h2 id="chartTitle">ADANIPOWER (Simulated) — Daily Close &amp; SMA Crossover</h2>
+          <p class="chart-sub">Hover anywhere on the chart to inspect exact daily values, SMAs, and signals.</p>
+        </div>
+        <div class="legend">
+          <span><i class="swatch swatch-price"></i>Close Price</span>
+          <span><i class="swatch swatch-short"></i><span id="legendShort">SMA 9</span></span>
+          <span><i class="swatch swatch-long"></i><span id="legendLong">SMA 21</span></span>
+          <span><i class="marker-buy">▲</i>BUY</span>
+          <span><i class="marker-sell">▼</i>SELL</span>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="priceChart" viewBox="0 0 960 360" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Price and moving average chart"></svg>
+        <div class="tooltip" id="chartTooltip" hidden></div>
+      </div>
+
+      <div class="equity-header">
+        <h3>Simulated Portfolio Equity Curve (Starting Capital: ₹10,000)</h3>
+        <span class="equity-meta" id="equityRange"></span>
+      </div>
+      <div class="chart-wrap equity-wrap">
+        <svg id="equityChart" viewBox="0 0 960 150" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Portfolio equity curve"></svg>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="panel table-panel">
+        <div class="panel-title-row">
+          <h2>Simulated Trade Ledger</h2>
+          <span class="muted" id="ledgerCount">0 events</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Action</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Est. P&amp;L</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="tradeLedger"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel info-panel">
+        <h2>Bot Safety &amp; Architecture</h2>
+        <ul class="safety-list">
+          <li>
+            <span class="status-ok">ON</span>
+            <div>
+              <strong>Paper Mode Default</strong>
+              <p><code>PAPER_TRADING</code> defaults to <code>true</code>; live orders require explicit opt-in.</p>
+            </div>
+          </li>
+          <li>
+            <span class="status-ok">IST</span>
+            <div>
+              <strong>Market-Hours Guard</strong>
+              <p>Blocks live runs outside Mon–Fri <code>09:15–15:30 IST</code> unless <code>--force</code> is passed.</p>
+            </div>
+          </li>
+          <li>
+            <span class="status-ok">SAFE</span>
+            <div>
+              <strong>Holdings &amp; Cost-Basis Check</strong>
+              <p>Never sells without verifying holdings; uses average buy price for realized P&amp;L.</p>
+            </div>
+          </li>
+          <li>
+            <span class="status-ok">LIMIT</span>
+            <div>
+              <strong>Daily Loss Circuit Breaker</strong>
+              <p>Pauses trading automatically once realized daily loss hits the configured limit.</p>
+            </div>
+          </li>
+          <li>
+            <span class="status-ok">ALERT</span>
+            <div>
+              <strong>Telegram Notifications</strong>
+              <p>Reports daily summaries and uncaught runtime errors via <code>alerts.js</code>.</p>
+            </div>
+          </li>
+        </ul>
+
+        <div class="cli-box">
+          <h3>Run Locally</h3>
+          <pre><code>git clone https://github.com/piyushkoushal2003-pk/Trading-Bot.git
+cd Trading-Bot
+npm install
+npm test
+npm run paper</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>
+        Built by <a href="https://github.com/piyushkoushal2003-pk" target="_blank" rel="noopener noreferrer">Piyush Koushal</a>
+        &middot; ISC License &middot; Simulated data only — not financial advice.
+      </p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

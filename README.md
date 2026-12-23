@@ -2,6 +2,8 @@
 
 An automated Node.js equity trading bot for NSE stocks powered by the **Upstox API v2**. It implements a **9/21 Simple Moving Average (SMA) crossover** strategy with built-in **paper trading mode**, daily risk-management guards, IST market-hours awareness, and **Telegram notifications**.
 
+**Live Demo (Paper-Trading Simulator):** https://piyushkoushal2003-pk.github.io/Trading-Bot/
+
 > **Disclaimer:** This project is for **educational and portfolio purposes only**. It is **not financial advice**. Automated trading carries real financial risk and is subject to broker terms and SEBI/exchange regulations. Always test in paper trading mode before considering live execution.
 
 ---
@@ -48,6 +50,10 @@ Trading-Bot/
 ├── getToken.js           # Interactive OAuth helper to generate daily access tokens
 ├── tests/
 │   └── strategy.test.js  # Unit tests (node:test)
+├── docs/                 # Interactive read-only GitHub Pages demo dashboard
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
 ├── .env.example          # Environment variable template (safe to commit)
 ├── .gitignore            # Excludes .env, node_modules, logs, and local state
 ├── package.json
